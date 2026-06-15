@@ -10,32 +10,50 @@ const RECALL_VALUES = [...VALUES.filter((item) => item !== 'A'), 'A'];
 
 export function RecallScreen({ cards, recalls, setRecalls, onFinish }) {
   const [value, setValue] = useState('');
+  const [editingIndex, setEditingIndex] = useState(null);
   const currentIndex = recalls.length;
   const currentNumber = currentIndex + 1;
   const isComplete = currentIndex >= cards.length;
-  const canChooseSuit = Boolean(value) && value !== 'Joker' && !isComplete;
+  const isEditing = editingIndex !== null && editingIndex < recalls.length;
+  const canUsePicker = !isComplete || isEditing;
+  const canChooseSuit = Boolean(value) && value !== 'Joker' && canUsePicker;
   const canUndo = recalls.length > 0;
 
-  function submitCard(nextValue, nextSuit = null) {
-    if (isComplete) return;
+  function buildRecalledCard(nextValue, nextSuit = null) {
     const isJoker = nextValue === 'Joker';
     const selectedSuit = isJoker ? null : SUITS.find((item) => item.id === nextSuit);
-    if (!nextValue || (!isJoker && !selectedSuit)) return;
-    setRecalls((items) => [
-      ...items,
-      {
-        value: nextValue,
-        suit: isJoker ? null : nextSuit,
-        suitLabel: selectedSuit?.label ?? '',
-        symbol: isJoker ? '★' : selectedSuit.symbol,
-        color: isJoker ? 'black' : selectedSuit.color,
-      },
-    ]);
+
+    if (!nextValue || (!isJoker && !selectedSuit)) return null;
+
+    return {
+      value: nextValue,
+      suit: isJoker ? null : nextSuit,
+      suitLabel: selectedSuit?.label ?? '',
+      symbol: isJoker ? '★' : selectedSuit.symbol,
+      color: isJoker ? 'black' : selectedSuit.color,
+    };
+  }
+
+  function submitCard(nextValue, nextSuit = null) {
+    if (!canUsePicker) return;
+    const nextCard = buildRecalledCard(nextValue, nextSuit);
+    if (!nextCard) return;
+
+    setRecalls((items) => {
+      if (isEditing) {
+        return items.map((item, index) => (index === editingIndex ? nextCard : item));
+      }
+
+      if (items.length >= cards.length) return items;
+
+      return [...items, nextCard];
+    });
     setValue('');
+    setEditingIndex(null);
   }
 
   function chooseValue(nextValue) {
-    if (isComplete) return;
+    if (!canUsePicker) return;
     if (nextValue === 'Joker') {
       submitCard(nextValue);
       return;
@@ -50,7 +68,17 @@ export function RecallScreen({ cards, recalls, setRecalls, onFinish }) {
 
   function undoLatestCard() {
     if (!canUndo) return;
+    const nextLength = recalls.length - 1;
+    if (editingIndex !== null && editingIndex >= nextLength) {
+      setEditingIndex(null);
+      setValue('');
+    }
     setRecalls((items) => items.slice(0, -1));
+  }
+
+  function editSubmittedCard(index) {
+    setEditingIndex(index);
+    setValue('');
   }
 
   return (
@@ -84,7 +112,7 @@ export function RecallScreen({ cards, recalls, setRecalls, onFinish }) {
                       className={`rounded-xl border py-3 font-arcade font-extrabold transition focus:outline-none focus:ring-4 focus:ring-blue-300/35 disabled:cursor-not-allowed disabled:opacity-45 ${
                         value === item ? 'border-green-700/30 bg-green-700 text-white shadow-neon' : 'border-amber-900/15 bg-white/75 text-amber-950 hover:bg-white'
                       }`}
-                      disabled={isComplete}
+                      disabled={!canUsePicker}
                       onClick={() => chooseValue(item)}
                       type="button"
                     >
@@ -128,12 +156,26 @@ export function RecallScreen({ cards, recalls, setRecalls, onFinish }) {
               {recalls.length === 0 ? (
                 <p className="font-semibold text-amber-900/65">No cards submitted.</p>
               ) : (
-                recalls.map((card, index) => (
-                  <div key={`${card.value}-${card.suit}-${index}`} className="flex items-center justify-between rounded-lg border border-amber-900/10 bg-white/65 px-3 py-2">
-                    <span className="font-semibold text-amber-900/65">#{index + 1}</span>
-                    <span className="font-arcade font-extrabold text-amber-950">{formatCard(card)}</span>
-                  </div>
-                ))
+                recalls.map((card, index) => {
+                  const isEditingCard = editingIndex === index;
+
+                  return (
+                    <button
+                      key={`${card.value}-${card.suit}-${index}`}
+                      aria-pressed={isEditingCard}
+                      className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition focus:outline-none focus:ring-4 focus:ring-blue-300/35 ${
+                        isEditingCard
+                          ? 'border-green-700/35 bg-green-700 text-white shadow-neon'
+                          : 'border-amber-900/10 bg-white/65 hover:bg-white'
+                      }`}
+                      onClick={() => editSubmittedCard(index)}
+                      type="button"
+                    >
+                      <span className={`font-semibold ${isEditingCard ? 'text-white/75' : 'text-amber-900/65'}`}>#{index + 1}</span>
+                      <span className={`font-arcade font-extrabold ${isEditingCard ? 'text-white' : 'text-amber-950'}`}>{formatCard(card)}</span>
+                    </button>
+                  );
+                })
               )}
             </div>
           </MotionAside>
