@@ -1,0 +1,16 @@
+[Unit]
+Description=Cards Memory Trainer web app
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/shen/cardsmem
+Environment=HOME=/home/shen
+Environment=PATH=/home/shen/.nvm/versions/node/v22.22.3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStartPre=/home/shen/.nvm/versions/node/v22.22.3/bin/npm run build
+ExecStart=/home/shen/.nvm/versions/node/v22.22.3/bin/npm run preview -- --host 127.0.0.1 --port 4173
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
