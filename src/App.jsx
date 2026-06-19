@@ -25,7 +25,14 @@ function clamp(value, min, max) {
 }
 
 function getInitialMinutes() {
-  const storedMinutes = Number(window.localStorage.getItem(TIMER_MINUTES_STORAGE_KEY));
+  let storedMinutes = 0;
+
+  try {
+    storedMinutes = Number(window.localStorage.getItem(TIMER_MINUTES_STORAGE_KEY));
+  } catch {
+    storedMinutes = 0;
+  }
+
   return storedMinutes ? clamp(storedMinutes, 1, 60) : DEFAULT_MINUTES;
 }
 
@@ -42,7 +49,11 @@ export default function App() {
   const startBackgroundMusic = useBackgroundMusic(!muted);
 
   useEffect(() => {
-    window.localStorage.setItem(TIMER_MINUTES_STORAGE_KEY, String(minutes));
+    try {
+      window.localStorage.setItem(TIMER_MINUTES_STORAGE_KEY, String(minutes));
+    } catch {
+      // Browsers can deny storage access; the timer still works with in-memory state.
+    }
   }, [minutes]);
 
   function updateDeckCount(nextDeckCount) {

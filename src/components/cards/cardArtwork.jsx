@@ -1,4 +1,4 @@
-const SHEET_SRC = '/cards.png';
+const SHEET_SRC = '/cards.png?v=20260616-diamond-corner-fix';
 const SHEET_WIDTH = 1536;
 const SHEET_HEIGHT = 1024;
 const CARD_WIDTH = 111;
