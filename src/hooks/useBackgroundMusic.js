@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-const PIANO_MUSIC_SRC = '/audio/emotional-piano.wav';
+const BACKGROUND_MUSIC_SRC = '/audio/bach-cello-sarabande.ogg';
 const TARGET_VOLUME = 0.16;
 const FADE_STEP_MS = 60;
 const FADE_IN_SECONDS = 1.2;
@@ -55,7 +55,7 @@ export function useBackgroundMusic(enabled) {
       return;
     }
 
-    const audio = new Audio(PIANO_MUSIC_SRC);
+    const audio = new Audio(BACKGROUND_MUSIC_SRC);
     audio.loop = true;
     audio.preload = 'auto';
     audio.volume = 0;
